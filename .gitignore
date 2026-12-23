@@ -1,0 +1,8 @@
+node_modules
+dist
+._*
+.DS_Store
+# Product photo and the earlier 300 version stay on this computer
+dustbagref.jpeg
+make_pattern.py
+dust_bag_pattern_*.pdf
