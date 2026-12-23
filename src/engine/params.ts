@@ -1,7 +1,6 @@
 import type { Params } from './types';
 
 export const DEFAULT_PARAMS: Params = {
-  build: 'one',
   dia: 360,
   neckDia: 70,
   length: 621,
@@ -53,24 +52,21 @@ export type Field =
   | { kind: 'toggle'; key: keyof Params; label: string; hint?: string; when?: (p: Params) => boolean };
 
 const n = (key: keyof Params, label: string, min: number, max: number, step: number, unit = 'mm', hint?: string, when?: (p: Params) => boolean): NumberField => ({ kind: 'number', key, label, min, max, step, unit, hint, when });
-const pc = (p: Params) => p.build === 'pieces';
-const win = (p: Params) => pc(p) && p.window;
+const win = (p: Params) => p.window;
 
 export const FIELD_GROUPS: { title: string; fields: Field[]; when?: (p: Params) => boolean }[] = [
   {
     title: 'Bag size',
     fields: [
-      { kind: 'select', key: 'build', label: 'How to make it', options: [{ value: 'one', label: 'One cut, clamped on' }, { value: 'pieces', label: 'Pattern pieces' }] },
       n('dia', 'Body diameter', 150, 600, 1, 'mm', 'Finished, seam to seam, bag full.'),
-      n('length', 'Overall length', 300, 1200, 1, 'mm', 'Neck opening edge to end seam.', pc),
-      n('neckDia', 'Neck diameter', 60, 300, 1, 'mm', 'Across the neck, cord not pulled.'),
+      n('length', 'Overall length', 300, 1200, 1, 'mm', 'Neck opening edge to end seam.'),
+      n('neckDia', 'Neck diameter', 60, 300, 1, 'mm', 'Across the neck, cord not pulled. 70 slips over your 62 outlet.'),
       n('neckLen', 'Neck length', 40, 200, 1, 'mm', 'Opening edge to shoulder seam. Not measured.'),
       n('shoulderLen', 'Shoulder length', 30, 300, 1, 'mm', 'Along the centre line. Not measured.'),
     ],
   },
   {
     title: 'Zip',
-    when: pc,
     fields: [
       { kind: 'select', key: 'zip', label: 'Zip position', options: [{ value: 'edge', label: 'Around the outer edge' }, { value: 'across', label: 'Across the end' }] },
       n('zipArc', 'Edge zip opening', 180, 330, 5, '°', 'The rest of the circle is the hinge.', (p) => p.zip === 'edge'),
@@ -79,7 +75,6 @@ export const FIELD_GROUPS: { title: string; fields: Field[]; when?: (p: Params) 
   },
   {
     title: 'Window',
-    when: pc,
     fields: [
       { kind: 'toggle', key: 'window', label: 'Clear window' },
       n('winLen', 'Opening length', 50, 700, 1, 'mm', 'Not measured.', win),
@@ -112,8 +107,7 @@ export const visibleFields = (p: Params): Field[] => FIELD_GROUPS.filter((g) => 
 
 export interface Preset { name: string; params: Params }
 export const BUILT_IN_PRESETS: Preset[] = [
-  { name: 'One cut, 62 outlet', params: DEFAULT_PARAMS },
-  { name: '360, zip around the edge', params: { ...DEFAULT_PARAMS, build: 'pieces' } },
-  { name: '360, zip across the end', params: { ...DEFAULT_PARAMS, build: 'pieces', zip: 'across' } },
-  { name: '360, no window', params: { ...DEFAULT_PARAMS, build: 'pieces', window: false } },
+  { name: '360, zip around the edge', params: DEFAULT_PARAMS },
+  { name: '360, zip across the end', params: { ...DEFAULT_PARAMS, zip: 'across' } },
+  { name: '360, no window', params: { ...DEFAULT_PARAMS, window: false } },
 ];

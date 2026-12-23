@@ -8,7 +8,7 @@ import { Plan } from './Plan';
 import { UnitsCtx } from './units';
 import type { Units } from './units';
 
-const STORE_KEY = 'dust-bag-params-v2';
+const STORE_KEY = 'dust-bag-params-v3';
 const UNITS_KEY = 'dust-bag-units-v1';
 const TABS = [
   ['model', '3D model'],
@@ -119,24 +119,17 @@ export function App() {
           <div className="brand">
             <h1>Dust bag configurator</h1>
             <p>
-              ø{shown.params.dia} mm · {shown.params.build === 'one' ? 'one cut' : shown.params.zip === 'edge' ? 'zip around the edge' : 'zip across the end'} · <span className="mono">{shown.id}</span>
+              ø{shown.params.dia} × {shown.params.length} mm · zip {shown.params.zip === 'edge' ? 'around the edge' : 'across the end'} · <span className="mono">{shown.id}</span>
             </p>
           </div>
           <div className="actions">
-            <div className="units-seg" role="group" aria-label="How to make it">
-              {(['one', 'pieces'] as const).map((b) => (
-                <button key={b} className={shown.params.build === b ? 'on' : ''} onClick={() => setNow({ build: b })}>
-                  {b === 'one' ? 'One cut' : 'Pieces'}
-                </button>
-              ))}
-            </div>
-            {shown.params.build === 'pieces' && <div className="units-seg" role="group" aria-label="Zip position">
+            <div className="units-seg" role="group" aria-label="Zip position">
               {(['edge', 'across'] as const).map((z) => (
                 <button key={z} className={shown.params.zip === z ? 'on' : ''} onClick={() => setNow({ zip: z })}>
                   {z === 'edge' ? 'Edge zip' : 'Across zip'}
                 </button>
               ))}
-            </div>}
+            </div>
             <div className="units-seg" role="group" aria-label="Units">
               <button className={units === 'mm' ? 'on' : ''} onClick={() => setUnits('mm')}>
                 mm

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { Design, Drawing, Piece, Step } from '../engine';
-import { safety, TILE, allDrawings, buildSteps, fitChecks, outletText, r1, tileUsed, tiling } from '../engine';
+import { SAFETY, TILE, allDrawings, buildSteps, fitChecks, outletText, r1, tileUsed, tiling } from '../engine';
 import { DrawingSvg } from './DrawingSvg';
 import { FabricSvg, PatternLines, PiecePreview } from './PieceSvg';
 import './plan.css';
@@ -49,15 +49,12 @@ function Tile({ piece, col, row }: { piece: Piece; col: number; row: number }) {
 }
 
 export function Plan({ d }: { d: Design }) {
-  const drawings = useMemo(() => allDrawings(d), [d]);
-  const [side, end, casing, zip] = drawings;
-  const one = d.params.build === 'one';
+  const [side, end, casing, zip] = useMemo(() => allDrawings(d), [d]);
   const sets = useMemo(() => buildSteps(d), [d]);
   const p = d.params;
   const g = d.geo;
   const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const zipName = p.zip === 'edge' ? 'Around the edge' : 'Across the end';
-  const style = one ? 'one cut' : `zip ${zipName.toLowerCase()}`;
   const nm = d.unmeasured.length ? <p className="note">NOT MEASURED: {d.unmeasured.join(', ')}. These came from the reference photo or were assumed.</p> : null;
 
   // Step pages: about 11 rows fit, counting each set's heading and check as two.
@@ -82,9 +79,9 @@ export function Plan({ d }: { d: Design }) {
         <>
           <h1 className="cover-title">Dust bag</h1>
           <div className="sub">
-            {one ? `${p.dia} diameter, one cut, clamped on a ${outletText(p)} outlet` : `${p.dia} diameter × ${p.length} long, ${style}`}
+            {p.dia} diameter × {p.length} long, zip {zipName.toLowerCase()}
           </div>
-          <Meta items={one ? [['Cut', `${d.one.w} × ${d.one.h}`], ['Diameter', `${p.dia}`], ['Outlet', outletText(p)]] : [['Diameter', `${p.dia}`], ['Length', `${p.length}`], ['Neck', `${p.neckDia}`], ['Zip opening', `${r1(g.zipOpening)}`], ['Window', p.window ? `${p.winLen} × ${p.winWid}` : 'None']]} />
+          <Meta items={[['Diameter', `${p.dia}`], ['Length', `${p.length}`], ['Neck', `${p.neckDia}`], ['Zip opening', `${r1(g.zipOpening)}`], ['Window', p.window ? `${p.winLen} × ${p.winWid}` : 'None']]} />
           <div className="cover-drawing">
             <DrawingSvg drawing={side} width={700} height={600} maxHeight="110mm" />
           </div>
@@ -99,12 +96,6 @@ export function Plan({ d }: { d: Design }) {
       body: (
         <>
           <h2 className="title">Drawings</h2>
-          {one ? (
-            <div className="panels">
-              <Panel n={1} dr={drawings[0]} maxHeight="160mm" />
-            </div>
-          ) : (
-            <>
           <div className="panels">
             <Panel n={1} dr={side} maxHeight="80mm" />
           </div>
@@ -115,8 +106,6 @@ export function Plan({ d }: { d: Design }) {
           <div className="panels">
             <Panel n={4} dr={zip} maxHeight="25mm" width={400} />
           </div>
-            </>
-          )}
           {nm}
         </>
       ),
@@ -184,7 +173,7 @@ export function Plan({ d }: { d: Design }) {
           <div className="blk">
             <FabricSvg d={d} maxHeight="190mm" />
           </div>
-          <p className="note">One layer, pieces opened out flat. Cut in rows from the top. {!one && p.window ? `Window E (${p.winWid + 30} × ${p.winLen + 30}) is cut from vinyl.` : ''}</p>
+          <p className="note">One layer, pieces opened out flat. Cut in rows from the top. {p.window ? `Window E (${p.winWid + 30} × ${p.winLen + 30}) is cut from vinyl.` : ''}</p>
         </>
       ),
     },
@@ -244,7 +233,7 @@ export function Plan({ d }: { d: Design }) {
           <p className="note">Estimates from the flat sizes, not tests.</p>
           <div className="sect">Safety</div>
           <ol className="jignotes safety">
-            {safety(d).map((t) => (
+            {SAFETY.map((t) => (
               <li key={t}>{t}</li>
             ))}
           </ol>
@@ -290,7 +279,7 @@ export function Plan({ d }: { d: Design }) {
   }
   // The assembly map for the taped pages sits before the templates.
   const firstTile = pages.findIndex((s) => s.section.startsWith('Template'));
-  if (firstTile >= 0) pages.splice(firstTile, 0, {
+  pages.splice(firstTile, 0, {
     section: 'Template map',
     body: (
       <>
@@ -324,7 +313,7 @@ export function Plan({ d }: { d: Design }) {
     ),
   });
 
-  const run = `Dust bag · ${p.dia} dia · ${style}`;
+  const run = `Dust bag · ${p.dia} dia · zip ${zipName.toLowerCase()}`;
   return (
     <div className="plan">
       {pages.map((s, i) => (

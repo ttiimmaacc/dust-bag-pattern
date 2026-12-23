@@ -1,7 +1,5 @@
 import { rectPts, r1, zipInset } from './pieces';
-import type { Design, Drawing, DShape, Params, Pt } from './types';
-
-export const outletText = (p: Params) => (p.outletMin === p.outletMax ? `${p.outletMax}` : `${p.outletMin}–${p.outletMax}`);
+import type { Design, Drawing, DShape, Pt } from './types';
 
 const circle = (cx: number, cy: number, rad: number, a0 = 0, a1 = 360): Pt[] =>
   Array.from({ length: 73 }, (_, i) => {
@@ -11,25 +9,7 @@ const circle = (cx: number, cy: number, rad: number, a0 = 0, a1 = 360): Pt[] =>
 const shape = (pts: Pt[], style: DShape['style'] = 'solid', closed = true): DShape => ({ pts, style, closed });
 const rect = (x0: number, y0: number, x1: number, y1: number, style: DShape['style'] = 'solid') => shape(rectPts(x0, y0, x1, y1), style);
 
-function oneCutDrawings(d: Design): Drawing[] {
-  const { params: p, one: o } = d;
-  return [
-    {
-      key: 'flat',
-      title: 'Cut and sew',
-      subtitle: 'One rectangle. Dashes are the seams. Open end at the top',
-      bounds: { x0: 0, y0: 0, x1: o.w, y1: o.h },
-      shapes: [rect(0, 0, o.w, o.h), ...[p.seam, o.w - p.seam].map((x) => shape([[x, 0], [x, o.h]], 'dashed', false)), ...[p.seam, p.seam + 5].map((y) => shape([[0, y], [o.w, y]], 'dashed', false))],
-      dims: [
-        { side: 'bottom', a: 0, b: o.w, level: 1, text: String(o.w) },
-        { side: 'left', a: 0, b: o.h, level: 1, text: String(o.h) },
-      ],
-    },
-  ];
-}
-
 export function allDrawings(d: Design): Drawing[] {
-  if (d.params.build === 'one') return oneCutDrawings(d);
   const { params: p, geo: g } = d;
   const a = p.neckLen;
   const b = a + p.shoulderLen;
@@ -116,25 +96,11 @@ export function allDrawings(d: Design): Drawing[] {
 export interface Step { text: string; ref?: string }
 export interface StepSet { title: string; steps: Step[]; check: string }
 
+export const outletText = (p: Design['params']) => (p.outletMin === p.outletMax ? `${p.outletMax}` : `${p.outletMin}–${p.outletMax}`);
+
 export function buildSteps(d: Design): StepSet[] {
   const { params: p, geo: g } = d;
   const s = (text: string, ref?: string): Step => ({ text, ref });
-  if (p.build === 'one') {
-    const o = d.one;
-    return [
-      {
-        title: 'Make the bag',
-        steps: [
-          s(`Cut ${o.w} off the roll, full ${o.h} width.`, 'A'),
-          s(`Fold so the two ${o.h} edges meet. Sew that side ${p.seam} in, then again 3 outside it.`),
-          s(`Flatten the tube with that seam in the middle of one face. Sew one end shut ${p.seam} in, then again 5 further in.`),
-          s('Turn right side out.'),
-          s(`Bunch the open end evenly around your ${outletText(p)} outlet and tighten the hose clamp over it. To empty, loosen the clamp and tip it out.`),
-        ],
-        check: 'Run the machine for a minute and look for dust at the seams and the clamp.',
-      },
-    ];
-  }
   const second = `Sew a second row in the allowance, 3 from the first, to stop dust leaking.`;
   const sets: StepSet[] = [
     {
@@ -210,21 +176,17 @@ export function buildSteps(d: Design): StepSet[] {
   return sets;
 }
 
-export const fitChecks = (d: Design): string[] => d.params.build === 'one' ? [
-  `Your outlet measures ${outletText(d.params)}.`,
-  `Your fabric measures ${d.params.fabricWidth} wide.`,
-  `Room for a bag ${d.params.dia} across when full.`,
-] : [
+export const fitChecks = (d: Design): string[] => [
   `Outside diameter of your machine outlet. It should be ${outletText(d.params)}; the neck is ${d.params.neckDia}.`,
   `Room where the bag will sit: ${d.params.length} long and ${d.params.dia} across when full.`,
   'Print the template map page at 100% and measure its 100 square.',
 ];
 
-export const safety = (d: Design) => [
+export const SAFETY = [
   'This bag filters coarse chips and dust. It is not a fine-dust or HEPA filter: wear a respirator.',
   'Switch the machine off and unplug it before you empty or refit the bag.',
   'Do not collect metal, sparks, hot ash or oily rags. Wood dust can burn.',
-  d.params.build === 'one' ? 'Keep the clamp tight while the machine runs.' : 'Keep the zip fully closed and the cord tight while the machine runs.',
+  'Keep the zip fully closed and the cord tight while the machine runs.',
 ];
 
 export const toCsv = (rows: (string | number)[][]) => rows.map((r) => r.map((c) => (/[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c))).join(',')).join('\n') + '\n';
