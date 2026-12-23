@@ -1,4 +1,5 @@
 export interface Params {
+  build: 'one' | 'pieces';
   dia: number;
   neckDia: number;
   length: number;
@@ -55,6 +56,9 @@ export interface Piece {
   note: string;
 }
 
+/** The single-rectangle bag: side seam, far end sewn flat, open end clamped on the outlet. */
+export interface OneCut { w: number; h: number }
+
 export interface Issue {
   rule: string;
   level: 'error' | 'warning';
@@ -88,6 +92,7 @@ export interface Design {
   issues: Issue[];
   ok: boolean;
   geo: Geometry;
+  one: OneCut;
   pieces: Piece[];
   fabric: FabricPlan;
   hardware: HardwareRow[];

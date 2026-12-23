@@ -1,4 +1,4 @@
-import type { Geometry, LineStyle, Params, Piece, PLine, Pt, PText } from './types';
+import type { Geometry, LineStyle, OneCut, Params, Piece, PLine, Pt, PText } from './types';
 
 export const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -178,7 +178,24 @@ function neck(p: Params, g: Geometry): Piece {
 
 const strip = (code: string, name: string, w: number, h: number, material: Piece['material'], note: string): Piece => ({ code, name, qty: 1, onFold: false, material, template: false, lines: [{ pts: rectPts(0, 0, w, h), style: 'cut' }], texts: [], w, h, note });
 
+export function oneCut(p: Params, g: Geometry): OneCut {
+  return { w: Math.round(g.circ + 2 * p.seam), h: p.fabricWidth };
+}
+
+function rectangle(p: Params, g: Geometry): Piece {
+  const o = oneCut(p, g);
+  const b = builder();
+  b.line(rectPts(0, 0, o.w, o.h));
+  for (const x of [p.seam, o.w - p.seam]) b.line([[x, 0], [x, o.h]], 'stitch');
+  for (const y of [p.seam, p.seam + 5]) b.line([[0, y], [o.w, y]], 'stitch');
+  b.text(o.w / 2 - 120, o.h / 2, `A  ${o.w} × ${o.h}`, 36);
+  b.text(o.w / 2 - 90, 30, 'far end: sew shut', 18);
+  b.text(o.w / 2 - 110, o.h - 30, 'open end: clamp on outlet', 18);
+  return { code: 'A', name: 'Bag', qty: 1, onFold: false, material: 'fabric', template: false, lines: b.lines, texts: b.texts, w: o.w, h: o.h, note: 'One rectangle, full roll width' };
+}
+
 export function pieces(p: Params, g: Geometry): Piece[] {
+  if (p.build === 'one') return [rectangle(p, g)];
   const list = [body(p, g), shoulder(p, g), endPiece(p, g), neck(p, g)];
   if (p.window) {
     list.push(strip('E', 'Window', p.winWid + 30, p.winLen + 30, 'vinyl', 'Clear flexible vinyl, 0.3–0.5 thick'));

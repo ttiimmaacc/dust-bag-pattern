@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Design } from '../engine';
-import { SAFETY, allDrawings, buildSteps, fitChecks, r1 } from '../engine';
+import { safety, allDrawings, buildSteps, fitChecks, r1 } from '../engine';
 import { DrawingSvg } from './DrawingSvg';
 import { FabricSvg, PiecePreview } from './PieceSvg';
 import { fmt, useUnits } from './units';
@@ -29,7 +29,7 @@ export function PatternPanel({ d }: { d: Design }) {
     <div className="panel drawings-panel">
       <p className="muted">Solid = cut, dashes = stitch, dots = zip stitch line, dash-dot = fold. The full-size pages are at the end of the Build plan tab.</p>
       {d.pieces
-        .filter((q) => q.template)
+        .filter((q) => q.template || d.params.build === 'one')
         .map((q) => (
           <figure className="drawing-card" key={q.code}>
             <figcaption>
@@ -111,7 +111,7 @@ export function FabricPanel({ d }: { d: Design }) {
     <div className="panel">
       <h2>Fabric layout</h2>
       <p className="muted">
-        One layer, pieces opened out flat. {d.fabric.yieldPct}% used. The vinyl window is cut separately.
+        One layer, pieces opened out flat. {d.fabric.yieldPct}% used.
       </p>
       <div className="board">
         <FabricSvg d={d} />
@@ -170,7 +170,7 @@ export function InstructionsPanel({ d }: { d: Design }) {
       ))}
       <h2>Safety</h2>
       <ul className="plain">
-        {SAFETY.map((t) => (
+        {safety(d).map((t) => (
           <li key={t}>{t}</li>
         ))}
       </ul>

@@ -6,7 +6,7 @@ const of = (patch: Partial<Params> = {}) => computeDesign({ ...DEFAULT_PARAMS, .
 const length = (pts: [number, number][]) => pts.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0);
 
 describe('approved dimensions', () => {
-  const d = of();
+  const d = of({ build: 'pieces', neckDia: 127 });
   const piece = (c: string) => d.pieces.find((q) => q.code === c)!;
   it('matches the table the owner approved', () => {
     expect(d.geo.body).toBe(441);
@@ -26,6 +26,15 @@ describe('approved dimensions', () => {
     expect(zipOn('A')).toBeCloseTo(g.zipOpening, 3);
     // The end's zip line sits half the zip gap inside the corner.
     expect(zipOn('C')).toBeCloseTo(g.zipOpening * ((g.R - 5) / g.R), 0);
+  });
+});
+
+describe('one cut', () => {
+  it('matches the plan for the 62 outlet', () => {
+    const d = of();
+    expect(d.ok).toBe(true);
+    expect(d.one).toEqual({ w: 1151, h: 760 });
+    expect(d.fabric.length).toBe(1151);
   });
 });
 
@@ -55,7 +64,7 @@ describe('layout and templates', () => {
 });
 
 describe('rules', () => {
-  const triggers: Partial<Params>[] = [{ dia: 150 }, { length: 300, shoulderLen: 200 }, { neckDia: 110 }, { neckDia: 200 }, { winLen: 600 }, { winStart: 15, seam: 15 }, { fabricWidth: 500, dia: 500, length: 1000 }, {}, { dia: 600 }, { cordDia: 10, casing: 10 }];
+  const triggers: Partial<Params>[] = [{ build: 'pieces', dia: 150, neckDia: 127 }, { build: 'pieces', length: 300, shoulderLen: 200 }, { build: 'pieces', neckDia: 65 }, { build: 'pieces', neckDia: 200 }, { build: 'pieces', winLen: 600 }, { build: 'pieces', winStart: 15, seam: 15 }, { build: 'pieces', fabricWidth: 500, dia: 500, length: 1000 }, { build: 'pieces' }, { build: 'pieces', dia: 600 }, { build: 'pieces', cordDia: 10, casing: 10 }];
   it('every rule fires', () => {
     RULES.forEach((rule, i) => expect(of(triggers[i]).issues.map((x) => x.rule), rule).toContain(rule));
   });
@@ -66,7 +75,7 @@ describe('rules', () => {
       }
   });
   it('NOT MEASURED clears once a value is changed', () => {
-    expect(of().unmeasured).toContain('Neck diameter');
-    expect(of({ neckDia: 128 }).unmeasured).not.toContain('Neck diameter');
+    expect(of({ build: 'pieces' }).unmeasured).toContain('Neck length');
+    expect(of({ build: 'pieces', neckLen: 81 }).unmeasured).not.toContain('Neck length');
   });
 });

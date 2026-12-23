@@ -1,8 +1,9 @@
 import type { Params } from './types';
 
 export const DEFAULT_PARAMS: Params = {
+  build: 'one',
   dia: 360,
-  neckDia: 127,
+  neckDia: 70,
   length: 621,
   neckLen: 80,
   shoulderLen: 100,
@@ -19,21 +20,19 @@ export const DEFAULT_PARAMS: Params = {
   casing: 20,
   under: 10,
   cordDia: 4,
-  outletMin: 101.6,
-  outletMax: 114.3,
-  fabricWidth: 1500,
+  outletMin: 62,
+  outletMax: 62,
+  fabricWidth: 760,
 };
 export const OWNER_PARAMS = DEFAULT_PARAMS;
 
 /** Defaults that were estimated from the photo or assumed. They read NOT MEASURED until changed. */
 export const PLACEHOLDERS: [keyof Params, string][] = [
-  ['neckDia', 'Neck diameter'],
   ['neckLen', 'Neck length'],
   ['shoulderLen', 'Shoulder length'],
   ['winLen', 'Window length'],
   ['winWid', 'Window width'],
   ['winStart', 'Window start'],
-  ['fabricWidth', 'Fabric width'],
 ];
 
 export interface NumberField {
@@ -54,21 +53,24 @@ export type Field =
   | { kind: 'toggle'; key: keyof Params; label: string; hint?: string; when?: (p: Params) => boolean };
 
 const n = (key: keyof Params, label: string, min: number, max: number, step: number, unit = 'mm', hint?: string, when?: (p: Params) => boolean): NumberField => ({ kind: 'number', key, label, min, max, step, unit, hint, when });
-const win = (p: Params) => p.window;
+const pc = (p: Params) => p.build === 'pieces';
+const win = (p: Params) => pc(p) && p.window;
 
 export const FIELD_GROUPS: { title: string; fields: Field[]; when?: (p: Params) => boolean }[] = [
   {
     title: 'Bag size',
     fields: [
+      { kind: 'select', key: 'build', label: 'How to make it', options: [{ value: 'one', label: 'One cut, clamped on' }, { value: 'pieces', label: 'Pattern pieces' }] },
       n('dia', 'Body diameter', 150, 600, 1, 'mm', 'Finished, seam to seam, bag full.'),
-      n('length', 'Overall length', 300, 1200, 1, 'mm', 'Neck opening edge to end seam.'),
-      n('neckDia', 'Neck diameter', 60, 300, 1, 'mm', 'Across the neck, cord not pulled. Not measured.'),
+      n('length', 'Overall length', 300, 1200, 1, 'mm', 'Neck opening edge to end seam.', pc),
+      n('neckDia', 'Neck diameter', 60, 300, 1, 'mm', 'Across the neck, cord not pulled.'),
       n('neckLen', 'Neck length', 40, 200, 1, 'mm', 'Opening edge to shoulder seam. Not measured.'),
       n('shoulderLen', 'Shoulder length', 30, 300, 1, 'mm', 'Along the centre line. Not measured.'),
     ],
   },
   {
     title: 'Zip',
+    when: pc,
     fields: [
       { kind: 'select', key: 'zip', label: 'Zip position', options: [{ value: 'edge', label: 'Around the outer edge' }, { value: 'across', label: 'Across the end' }] },
       n('zipArc', 'Edge zip opening', 180, 330, 5, '°', 'The rest of the circle is the hinge.', (p) => p.zip === 'edge'),
@@ -77,6 +79,7 @@ export const FIELD_GROUPS: { title: string; fields: Field[]; when?: (p: Params) 
   },
   {
     title: 'Window',
+    when: pc,
     fields: [
       { kind: 'toggle', key: 'window', label: 'Clear window' },
       n('winLen', 'Opening length', 50, 700, 1, 'mm', 'Not measured.', win),
@@ -98,9 +101,9 @@ export const FIELD_GROUPS: { title: string; fields: Field[]; when?: (p: Params) 
   {
     title: 'Outlet and fabric',
     fields: [
-      n('outletMin', 'Smallest outlet', 50, 250, 0.1, 'mm', 'Reference: 4 in. Measure yours.'),
-      n('outletMax', 'Largest outlet', 50, 250, 0.1, 'mm', 'Reference: 4 1/2 in.'),
-      n('fabricWidth', 'Fabric width', 500, 3000, 10, 'mm', 'Check the roll. Not measured.'),
+      n('outletMin', 'Smallest outlet', 50, 250, 0.1, 'mm', 'Yours is 62.'),
+      n('outletMax', 'Largest outlet', 50, 250, 0.1, 'mm', 'Same as smallest for one machine.'),
+      n('fabricWidth', 'Fabric width', 500, 3000, 10, 'mm', 'Your roll: 760 wide, 3960 long.'),
     ],
   },
 ];
@@ -109,7 +112,8 @@ export const visibleFields = (p: Params): Field[] => FIELD_GROUPS.filter((g) => 
 
 export interface Preset { name: string; params: Params }
 export const BUILT_IN_PRESETS: Preset[] = [
-  { name: '360, zip around the edge', params: DEFAULT_PARAMS },
-  { name: '360, zip across the end', params: { ...DEFAULT_PARAMS, zip: 'across' } },
-  { name: '360, no window', params: { ...DEFAULT_PARAMS, window: false } },
+  { name: 'One cut, 62 outlet', params: DEFAULT_PARAMS },
+  { name: '360, zip around the edge', params: { ...DEFAULT_PARAMS, build: 'pieces' } },
+  { name: '360, zip across the end', params: { ...DEFAULT_PARAMS, build: 'pieces', zip: 'across' } },
+  { name: '360, no window', params: { ...DEFAULT_PARAMS, build: 'pieces', window: false } },
 ];

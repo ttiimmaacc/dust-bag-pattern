@@ -11,7 +11,7 @@ const VIEWS: [ViewName, string, [number, number, number]][] = [
   ['iso', '3D', [0.7, 0.35, 0.8]],
   ['side', 'Side', [0, 0, 1]],
   ['top', 'Window', [0, 1, 0.0001]],
-  ['end', 'Zip end', [1, 0, 0]],
+  ['end', 'Far end', [1, 0, 0]],
 ];
 const FABRIC = '#ece9e2';
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -119,6 +119,69 @@ function Bag({ d, explode, open, selected, onSelect }: { d: Design; explode: num
   );
 }
 
+/** Body closing to the flat sewn end: a circle that squashes to a line half the circumference long. */
+function flatEnd(R: number, len: number) {
+  const n = 96;
+  const rows = 16;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows;
+    for (let i = 0; i <= n; i++) {
+      const a = -180 + (360 * i) / n;
+      const flat = ((Math.PI * R) / 2) * (Math.abs(a) <= 90 ? a / 90 : Math.sign(a) * (2 - Math.abs(a) / 90));
+      pos.push(len * t, R * Math.cos(rad(a)) * Math.cos((t * Math.PI) / 2), R * Math.sin(rad(a)) * (1 - t) + flat * t);
+    }
+  }
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < n; i++) {
+      const k = j * (n + 1) + i;
+      idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The shape when full is approximate: only the diameter, neck and taper come from the pattern. */
+function OneCutBag({ d, explode, selected, onSelect }: { d: Design; explode: number; selected: string | null; onSelect: (i: Info) => void }) {
+  const p = d.params;
+  const g = d.geo;
+  const info: Info = { code: 'A', name: 'Bag', note: `${d.one.w} × ${d.one.h}, one rectangle` };
+  const endLen = g.R * 0.85;
+  const body = Math.max(60, p.fabricWidth - p.neckLen - p.shoulderLen - g.R - 40);
+  const total = p.neckLen + p.shoulderLen + body + endLen;
+  const x0 = -total / 2;
+  const x1 = x0 + p.neckLen;
+  const x2 = x1 + p.shoulderLen;
+  const x3 = x2 + body;
+  const neck = p.outletMax / 2 + 3;
+  const axis: [number, number, number] = [0, 0, -Math.PI / 2];
+  const s = { selected, onSelect, info };
+  const gap = 60 * explode;
+  return (
+    <group>
+      <Surface {...s} position={[x0 + p.neckLen / 2 - gap, 0, 0]} rotation={axis}>
+        <cylinderGeometry args={[neck, neck, p.neckLen, 72, 1, true]} />
+      </Surface>
+      {/* The hose clamp. */}
+      <Line points={ring(x0 + p.neckLen / 2 - gap, neck + 3)} color="#555" lineWidth={6} />
+      <Surface {...s} position={[(x1 + x2) / 2 - gap, 0, 0]} rotation={axis}>
+        <cylinderGeometry args={[g.R, neck, p.shoulderLen, 72, 1, true]} />
+      </Surface>
+      <Surface {...s} position={[(x2 + x3) / 2, 0, 0]} rotation={axis}>
+        <cylinderGeometry args={[g.R, g.R, body, 96, 1, true]} />
+      </Surface>
+      <Surface {...s} position={[x3, 0, 0]}>
+        <primitive object={flatEnd(g.R, endLen)} attach="geometry" />
+      </Surface>
+      <Line points={[[x3 + endLen, 0, (-Math.PI * g.R) / 2], [x3 + endLen, 0, (Math.PI * g.R) / 2]]} color="#111" lineWidth={3} />
+    </group>
+  );
+}
+
 function CameraRig({ view, size }: { view: { name: ViewName; n: number }; size: number }) {
   const { camera, controls, size: canvas } = useThree() as unknown as { camera: THREE.PerspectiveCamera; controls: { target: THREE.Vector3; update: () => void } | null; size: { width: number; height: number } };
   const narrow = canvas.width < canvas.height;
@@ -147,7 +210,7 @@ export function Viewer3D({ design: d, stale }: { design: Design; stale: boolean 
         <ambientLight intensity={1} />
         <directionalLight position={[500, 1000, 800]} intensity={1.6} />
         <directionalLight position={[-700, 200, -500]} intensity={0.7} />
-        <Bag d={d} explode={explode} open={open} selected={sel?.code ?? null} onSelect={setSel} />
+        {d.params.build === 'one' ? <OneCutBag d={d} explode={explode} selected={sel?.code ?? null} onSelect={setSel} /> : <Bag d={d} explode={explode} open={open} selected={sel?.code ?? null} onSelect={setSel} />}
         <OrbitControls makeDefault enableDamping={false} minDistance={200} maxDistance={8000} />
         <CameraRig view={view} size={Math.max(d.params.length, d.params.dia)} />
       </Canvas>
@@ -163,10 +226,12 @@ export function Viewer3D({ design: d, stale }: { design: Design; stale: boolean 
           Explode
           <input type="range" min={0} max={1} step={0.01} value={explode} onChange={(e) => setExplode(Number(e.target.value))} />
         </label>
-        <label className="slider-inline">
-          Open zip
-          <input type="range" min={0} max={1} step={0.01} value={open} onChange={(e) => setOpen(Number(e.target.value))} />
-        </label>
+        {d.params.build === 'pieces' && (
+          <label className="slider-inline">
+            Open zip
+            <input type="range" min={0} max={1} step={0.01} value={open} onChange={(e) => setOpen(Number(e.target.value))} />
+          </label>
+        )}
       </div>
       {stale && <div className="viewer-stale">Showing the last valid design. Fix the issues listed on the left to update it.</div>}
       <div className="viewer-info">
@@ -178,7 +243,7 @@ export function Viewer3D({ design: d, stale }: { design: Design; stale: boolean 
             <span className="muted">{sel.note}</span>
           </>
         ) : (
-          <span className="muted">Drag to orbit, scroll to zoom, click a piece. Black is zip{d.params.zip === 'edge' ? ', red is the sewn hinge' : ''}.</span>
+          <span className="muted">{d.params.build === 'one' ? 'Drag to orbit, scroll to zoom. The dark lines are the clamp and the sewn end. The full shape is approximate.' : `Drag to orbit, scroll to zoom, click a piece. Black is zip${d.params.zip === 'edge' ? ', red is the sewn hinge' : ''}.`}</span>
         )}
       </div>
     </div>
